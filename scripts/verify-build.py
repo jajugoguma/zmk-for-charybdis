@@ -35,17 +35,39 @@ def main():
         check(config.get("CONFIG_ZMK_SLEEP") == "y", half + " deep sleep")
         check(config.get("CONFIG_ZMK_SETTINGS_RPC") == "y", half + " settings RPC")
         check(config.get("CONFIG_ZMK_SPLIT_RELAY_EVENT") == "y", half + " split relay event")
+        check(int(config.get("CONFIG_ZMK_SPLIT_RELAY_EVENT_DATA_LEN", "0")) >= 256,
+              half + " split relay payload ceiling >= 256")
+        check(config.get("CONFIG_ZMK_KSCAN_DIAGNOSTICS") == "y", half + " kscan diagnostics")
+        check(config.get("CONFIG_ZMK_KSCAN_DIAGNOSTICS_SPLIT") == "y", half + " kscan diagnostics split")
+        check(config.get("CONFIG_ZMK_WATCHDOG") == "y", half + " watchdog")
+        check(config.get("CONFIG_ZMK_WATCHDOG_SPLIT_RELAY") == "y", half + " watchdog split relay")
+        check(config.get("CONFIG_ZMK_WATCHDOG_TEST_INJECTION") != "y", half + " watchdog test injection disabled")
     right = configs["right"]
     check(right.get("CONFIG_BT_DEVICE_NAME") == '"Charybdis Mini"', "right BT device name")
     for option in ("ZMK_STUDIO", "ZMK_STUDIO_RPC", "ZMK_SPLIT_ROLE_CENTRAL",
+                   "ZMK_FAST_KEYMAP", "ZMK_FAST_KEYMAP_STUDIO_RPC",
+                   "ZMK_FAST_KEYMAP_DEFAULT_LAYER",
                    "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
+                   "ZMK_RUNTIME_TAPDANCE", "ZMK_RUNTIME_TAPDANCE_STUDIO_RPC",
+                   "ZMK_DEFAULT_LAYER", "ZMK_DEFAULT_LAYER_STUDIO_RPC",
+                   "ZMK_DEFAULT_LAYER_OS_DETECTION",
+                   "ZMK_OS_DETECTION", "ZMK_OS_DETECTION_STUDIO_RPC",
+                   "ZMK_OS_DETECTION_USB", "ZMK_OS_DETECTION_BLE",
+                   "ZMK_DEVICE_INFO", "ZMK_DEVICE_INFO_STUDIO_RPC",
                    "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
                    "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                    "ZMK_CUSTOM_SETTINGS_LARGE_VALUES", "ZMK_CUSTOM_SETTINGS_KEYSPACE",
+                   "ZMK_CUSTOM_SETTINGS_ARRAY",
                    "ZMK_SETTINGS_RPC", "ZMK_SETTINGS_RPC_STUDIO",
                    "ZMK_BLE_MANAGEMENT", "ZMK_BLE_MANAGEMENT_STUDIO_RPC",
-                   "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"):
+                   "ZMK_INPUT_STREAM_FEATURE", "ZMK_INPUT_STREAM_FEATURE_STUDIO_RPC",
+                   "ZMK_KSCAN_DIAGNOSTICS", "ZMK_KSCAN_DIAGNOSTICS_STUDIO_RPC",
+                   "ZMK_WATCHDOG", "ZMK_WATCHDOG_STUDIO_RPC",
+                   "ZMK_DEVTOOL", "ZMK_DEVTOOL_STUDIO_RPC",
+                   "ZMK_DEVTOOL_LAYER_STATE",
+                   "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS",
+                   "ZMK_PMW3610_STUDIO_RPC"):
         check(right.get("CONFIG_" + option) == "y", "right " + option)
     check(right.get("CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS") == "16", "combo capacity")
     check(int(right["CONFIG_ZMK_RUNTIME_MACRO_COUNT"]) >= 8, "macro count capacity")
@@ -63,19 +85,32 @@ def main():
     check(int(right["CONFIG_ZMK_STUDIO_RPC_TX_BUF_SIZE"]) >= 512,
           "Studio RPC TX buffer fits 5-profile GetProfilesResponse")
     check(right.get("CONFIG_ZEPHYR_CHARYBDIS_DYA_FIXES_MODULE") == "y", "local combo RPC fix module enabled")
-    check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 192,
-          "combo/macro custom RPC payload capacity")
-    check(right.get("CONFIG_ZMK_PMW3610_STUDIO_RPC") != "y", "raw sensor RPC disabled")
+    check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 256,
+          "combo/macro/custom RPC payload capacity")
+    check(right.get("CONFIG_ZMK_PMW3610_STUDIO_RPC") == "y", "PMW3610 Studio RPC enabled")
+    check(right.get("CONFIG_ZMK_DEFAULT_LAYER_MIN_INDEX") == "0", "default layer min index")
+    check(right.get("CONFIG_ZMK_DEFAULT_LAYER_MAX_INDEX") == "10", "default layer max index")
     check(right.get("CONFIG_ZMK_STUDIO_LOCKING") == "y", "Studio locking enabled")
     check(right.get("CONFIG_ZMK_STUDIO_LOCK_ON_DISCONNECT") == "y", "Studio lock on disconnect enabled")
     check(right.get("CONFIG_ZMK_STUDIO_LOCK_BLE_DIRECT_ADVERTISING_ON_UNLOCK") == "y",
           "Studio BLE directed advertising on unlock enabled")
     check(int(right.get("CONFIG_ZMK_STUDIO_LOCK_IDLE_TIMEOUT_SEC", "0")) > 0,
           "Studio lock idle timeout configured")
-    for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO",
+    for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL",
+                   "ZMK_FAST_KEYMAP", "ZMK_FAST_KEYMAP_STUDIO_RPC",
+                   "ZMK_RUNTIME_COMBO",
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
+                   "ZMK_RUNTIME_TAPDANCE", "ZMK_RUNTIME_TAPDANCE_STUDIO_RPC",
+                   "ZMK_DEFAULT_LAYER", "ZMK_DEFAULT_LAYER_STUDIO_RPC",
+                   "ZMK_OS_DETECTION", "ZMK_OS_DETECTION_STUDIO_RPC",
+                   "ZMK_DEVICE_INFO", "ZMK_DEVICE_INFO_STUDIO_RPC",
                    "ZMK_SETTINGS_RPC_STUDIO",
                    "ZMK_BLE_MANAGEMENT", "ZMK_BLE_MANAGEMENT_STUDIO_RPC",
+                   "ZMK_INPUT_STREAM_FEATURE", "ZMK_INPUT_STREAM_FEATURE_STUDIO_RPC",
+                   "ZMK_KSCAN_DIAGNOSTICS_STUDIO_RPC",
+                   "ZMK_WATCHDOG_STUDIO_RPC",
+                   "ZMK_DEVTOOL", "ZMK_DEVTOOL_STUDIO_RPC",
+                   "ZMK_PMW3610_STUDIO_RPC",
                    "ZMK_RUNTIME_INPUT_PROCESSOR"):
         check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
     for half in ("left", "right"):
@@ -98,6 +133,20 @@ def main():
     check(len(settings_handlers) == 1, "settings RPC handler is compiled")
     ble_mgmt_handlers = [entry["file"] for entry in commands if entry["file"].endswith("/ble_management_handler.c")]
     check(len(ble_mgmt_handlers) == 1, "BLE management RPC handler is compiled")
+    for suffix, label in (
+        ("/fast_keymap_handler.c", "fast keymap RPC handler"),
+        ("/runtime_tapdance_handler.c", "runtime tap-dance RPC handler"),
+        ("/default_layer_handler.c", "default layer RPC handler"),
+        ("/os_detection_handler.c", "OS detection RPC handler"),
+        ("/device_info_handler.c", "device info RPC handler"),
+        ("/pmw3610_handler.c", "PMW3610 Studio RPC handler"),
+        ("/input_stream_handler.c", "input stream RPC handler"),
+        ("/kscan_diagnostics_handler.c", "kscan diagnostics RPC handler"),
+        ("/watchdog_handler.c", "watchdog RPC handler"),
+        ("/devtool_handler.c", "devtool RPC handler"),
+    ):
+        found = [entry["file"] for entry in commands if entry["file"].endswith(suffix)]
+        check(len(found) == 1, label + " is compiled")
     custom_settings_sources = [entry["file"] for entry in commands if entry["file"].endswith("/custom_settings.c")]
     check(len(custom_settings_sources) == 1 and custom_settings_sources[0].endswith("/firmware-fixes/src/custom_settings.c"),
           "only the boot-order-safe custom_settings core is compiled")
@@ -112,7 +161,9 @@ def main():
                    'processor-label = "scroll";', 'scale-divisor = < 0x46 >;',
                    'active-layers = < 0x2 >;',
                    'input-processors = < &scroll_runtime_input_processor &mouse_runtime_input_processor >;',
-                   'compatible = "cormoran,zmk-behavior-runtime-macro";'):
+                   'compatible = "cormoran,zmk-behavior-runtime-macro";',
+                   'compatible = "cormoran,zmk-behavior-runtime-tapdance";',
+                   'compatible = "zmk,behavior-default-layer";'):
         check(marker in dts, "compiled DT " + marker)
     for name in ("charybdis_left", "charybdis_right", "settings_reset"):
         path = args.dist / (name + ".uf2")

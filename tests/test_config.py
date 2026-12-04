@@ -35,6 +35,11 @@ class ConfigTests(unittest.TestCase):
             "zmk-feature-runtime-macro",
             "zmk-module-runtime-input-processor", "zmk-module-settings-rpc",
             "zmk-module-ble-management",
+            "zmk-feature-fast-keymap", "zmk-feature-runtime-tapdance",
+            "zmk-feature-default-layer", "zmk-feature-os-detection",
+            "zmk-feature-device-info",
+            "zmk-feature-input-stream", "zmk-feature-kscan-diagnostics",
+            "zmk-feature-watchdog", "zmk-module-devtool",
             "zmk-driver-pmw3610-with-custom-studio-rpc",
         })
         for p in projects.values():
@@ -59,16 +64,28 @@ class ConfigTests(unittest.TestCase):
         for name in ["ZMK_STUDIO", "ZMK_STUDIO_LOCKING",
                      "ZMK_STUDIO_LOCK_ON_DISCONNECT",
                      "ZMK_STUDIO_LOCK_BLE_DIRECT_ADVERTISING_ON_UNLOCK",
+                     "ZMK_FAST_KEYMAP", "ZMK_FAST_KEYMAP_STUDIO_RPC",
+                     "ZMK_FAST_KEYMAP_DEFAULT_LAYER",
                      "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
                      "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
+                     "ZMK_RUNTIME_TAPDANCE", "ZMK_RUNTIME_TAPDANCE_STUDIO_RPC",
+                     "ZMK_DEFAULT_LAYER", "ZMK_DEFAULT_LAYER_STUDIO_RPC",
+                     "ZMK_DEFAULT_LAYER_OS_DETECTION",
+                     "ZMK_OS_DETECTION", "ZMK_OS_DETECTION_STUDIO_RPC",
+                     "ZMK_OS_DETECTION_USB", "ZMK_OS_DETECTION_BLE",
+                     "ZMK_DEVICE_INFO", "ZMK_DEVICE_INFO_STUDIO_RPC",
                      "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                      "ZMK_SETTINGS_RPC_STUDIO",
                      "ZMK_BLE_MANAGEMENT", "ZMK_BLE_MANAGEMENT_STUDIO_RPC",
                      "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
-                     "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"]:
+                     "ZMK_INPUT_STREAM_FEATURE", "ZMK_INPUT_STREAM_FEATURE_STUDIO_RPC",
+                     "ZMK_KSCAN_DIAGNOSTICS_STUDIO_RPC",
+                     "ZMK_WATCHDOG_STUDIO_RPC",
+                     "ZMK_DEVTOOL", "ZMK_DEVTOOL_STUDIO_RPC",
+                     "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS",
+                     "ZMK_PMW3610_STUDIO_RPC"]:
             self.assertEqual(right["CONFIG_" + name], "y", name)
         self.assertEqual(right["CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS"], "16")
-        self.assertEqual(right["CONFIG_ZMK_PMW3610_STUDIO_RPC"], "n")
         self.assertGreaterEqual(int(right["CONFIG_MAIN_STACK_SIZE"]), 2048)
         self.assertGreaterEqual(int(right["CONFIG_ZMK_LOW_PRIORITY_THREAD_STACK_SIZE"]), 2048)
         self.assertGreaterEqual(int(right["CONFIG_ZMK_STUDIO_RPC_RX_BUF_SIZE"]), 128)
