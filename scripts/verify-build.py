@@ -163,7 +163,15 @@ def main():
                    'input-processors = < &scroll_runtime_input_processor &mouse_runtime_input_processor >;',
                    'compatible = "cormoran,zmk-behavior-runtime-macro";',
                    'compatible = "cormoran,zmk-behavior-runtime-tapdance";',
-                   'compatible = "zmk,behavior-default-layer";'):
+                   'compatible = "zmk,behavior-default-layer";',
+                   'lt_tap: lt_tap {',
+                   'bindings = < &mo >, < &kp_tap >;',
+                   'display-name = "Layer-Tap (Delay)";',
+                   'kp_tap: kp_tap {',
+                   'compatible = "zmk,behavior-macro-one-param";',
+                   'tap-ms = < 0x1e >;',
+                   'wait-ms = < 0x0 >;',
+                   'bindings = < &macro_param_1to1 >, < &kp 0x0 >;'):
         check(marker in dts, "compiled DT " + marker)
     for name in ("charybdis_left", "charybdis_right", "settings_reset"):
         path = args.dist / (name + ".uf2")

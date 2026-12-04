@@ -3,7 +3,6 @@
 These are configuration regression checks, NOT a substitute for a firmware build
 or physical keyboard/BLE/PMW3610 tests.
 """
-import hashlib
 from pathlib import Path
 import re
 import unittest
@@ -23,9 +22,35 @@ def kconfig(path):
 
 
 class ConfigTests(unittest.TestCase):
-    def test_original_keymap_is_unchanged(self):
-        digest = hashlib.sha256((ROOT / "config/charybdis.keymap").read_bytes()).hexdigest()
-        self.assertEqual(digest, "827d86dfa50b22da02ade2b97c9c57892c1e54cd06b51e9c48959be086f2367c")
+    def test_keymap_preserves_lt_and_adds_delayed_layer_tap(self):
+        keymap = text(ROOT / "config/charybdis.keymap")
+        # Existing &lt definition must remain unchanged.
+        lt_block = keymap.split("&lt {")[1].split("};")[0]
+        self.assertIn("tapping-term-ms = <200>;", lt_block)
+        self.assertIn('flavor = "balanced";', lt_block)
+        self.assertIn("quick-tap-ms = <150>;", lt_block)
+        self.assertIn("&lt 2 SPACE", keymap)
+        # New 30ms delayed Layer-Tap behavior and 1-param tap macro.
+        lt_tap_block = keymap.split("lt_tap: lt_tap {")[1].split("};")[0]
+        for marker in (
+            'compatible = "zmk,behavior-hold-tap";',
+            "#binding-cells = <2>;",
+            'flavor = "balanced";',
+            "tapping-term-ms = <200>;",
+            "quick-tap-ms = <150>;",
+            "bindings = <&mo>, <&kp_tap>;",
+            'display-name = "Layer-Tap (Delay)";',
+        ):
+            self.assertIn(marker, lt_tap_block)
+        kp_tap_block = keymap.split("kp_tap: kp_tap {")[1].split("};")[0]
+        for marker in (
+            'compatible = "zmk,behavior-macro-one-param";',
+            "#binding-cells = <1>;",
+            "tap-ms = <30>;",
+            "wait-ms = <0>;",
+            "bindings = <&macro_param_1to1>, <&kp MACRO_PLACEHOLDER>;",
+        ):
+            self.assertIn(marker, kp_tap_block)
 
     def test_module_versions_are_pinned_and_old_driver_removed(self):
         manifest = yaml.safe_load(text(ROOT / "config/west.yml"))["manifest"]
