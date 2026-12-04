@@ -1,0 +1,135 @@
+"""Integration invariants; run in the pinned ZMK build container (PyYAML included).
+
+These are configuration regression checks, NOT a substitute for a firmware build
+or physical keyboard/BLE/PMW3610 tests.
+"""
+import hashlib
+from pathlib import Path
+import re
+import unittest
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+SHIELD = ROOT / "config/boards/shields/charybdis"
+
+
+def text(path):
+    return path.read_text(encoding="utf-8")
+
+
+def kconfig(path):
+    return dict(re.findall(r"^(CONFIG_[A-Z0-9_]+)=(.*)$", text(path), re.M))
+
+
+class ConfigTests(unittest.TestCase):
+    def test_original_keymap_is_unchanged(self):
+        digest = hashlib.sha256((ROOT / "config/charybdis.keymap").read_bytes()).hexdigest()
+        self.assertEqual(digest, "827d86dfa50b22da02ade2b97c9c57892c1e54cd06b51e9c48959be086f2367c")
+
+    def test_module_versions_are_pinned_and_old_driver_removed(self):
+        manifest = yaml.safe_load(text(ROOT / "config/west.yml"))["manifest"]
+        projects = {p["name"]: p for p in manifest["projects"]}
+        self.assertEqual(set(projects), {
+            "zmk", "zmk-feature-custom-settings", "zmk-feature-runtime-combo",
+            "zmk-module-runtime-input-processor", "zmk-driver-pmw3610-with-custom-studio-rpc",
+        })
+        for p in projects.values():
+            self.assertRegex(p["revision"], r"^[0-9a-f]{40}$")
+            self.assertEqual(p["remote"], "cormoran")
+        workflow = yaml.safe_load(text(ROOT / ".github/workflows/build.yml"))
+        self.assertEqual(workflow["jobs"]["build"]["uses"].split("@")[-1], projects["zmk"]["revision"])
+
+    def test_matrix_preserves_both_halves_and_central_usb_studio(self):
+        matrix = yaml.safe_load(text(ROOT / "build.yaml"))["include"]
+        self.assertEqual([e["shield"] for e in matrix], ["charybdis_left", "charybdis_right", "settings_reset"])
+        self.assertTrue(all(e["board"] == "nice_nano@2.0.0//zmk" for e in matrix))
+        self.assertEqual(matrix[1]["snippet"], "studio-rpc-usb-uart")
+        self.assertNotIn("snippet", matrix[0])
+
+    def test_studio_only_on_right_central(self):
+        common = kconfig(ROOT / "config/charybdis.conf")
+        left = kconfig(SHIELD / "charybdis_left.conf")
+        right = kconfig(SHIELD / "charybdis_right.conf")
+        self.assertNotIn("CONFIG_ZMK_STUDIO", common)
+        self.assertEqual(left["CONFIG_ZMK_STUDIO"], "n")
+        for name in ["ZMK_STUDIO", "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
+                     "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
+                     "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
+                     "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"]:
+            self.assertEqual(right["CONFIG_" + name], "y", name)
+        self.assertEqual(right["CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS"], "16")
+        self.assertEqual(right["CONFIG_ZMK_PMW3610_STUDIO_RPC"], "n")
+        self.assertGreaterEqual(int(right["CONFIG_MAIN_STACK_SIZE"]), 2048)
+        self.assertGreaterEqual(int(right["CONFIG_ZMK_LOW_PRIORITY_THREAD_STACK_SIZE"]), 2048)
+        self.assertGreaterEqual(int(right["CONFIG_ZMK_STUDIO_RPC_RX_BUF_SIZE"]), 128)
+        defs = text(SHIELD / "Kconfig.defconfig")
+        self.assertIn("config ZMK_SPLIT_ROLE_CENTRAL", defs)
+        self.assertNotIn("ZMK_SPLIT_BLE_ROLE_CENTRAL", defs)
+
+    def test_sensor_wiring_and_orientation(self):
+        overlay = text(SHIELD / "charybdis_right.overlay")
+        for value in ['NRF_PSEL(SPIM_SCK, 0, 8)', 'NRF_PSEL(SPIM_MOSI, 0, 17)',
+                      'NRF_PSEL(SPIM_MISO, 0, 17)', '<&gpio0 20 GPIO_ACTIVE_LOW>',
+                      '<&gpio0 6 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>',
+                      'compatible = "cormoran,pmw3610"', 'cpi = <3000>', 'settings-id = "ball"']:
+            self.assertIn(value, overlay)
+        conf = kconfig(SHIELD / "charybdis_right.conf")
+        self.assertEqual(conf["CONFIG_PMW3610_REPORT_INTERVAL_MIN"], "8")
+        swap = conf["CONFIG_PMW3610_SWAP_XY"] == "y"
+        invert_x = conf["CONFIG_PMW3610_INVERT_X"] == "y"
+        invert_y = conf["CONFIG_PMW3610_INVERT_Y"] == "y"
+        # Exhaustive sign/quadrant examples: old ORIENTATION_90 + INVERT_X.
+        for raw_x in (-79, 0, 79):
+            for raw_y in (-53, 0, 53):
+                x, y = (raw_y, raw_x) if swap else (raw_x, raw_y)
+                x = -x if invert_x else x
+                y = -y if invert_y else y
+                self.assertEqual((x, y), (-raw_y, -raw_x))
+
+    def test_scroll_before_pointer_and_runtime_layer_default(self):
+        overlay = text(SHIELD / "charybdis_right.overlay")
+        self.assertRegex(overlay, r"input-processors\s*=\s*<&scroll_runtime_input_processor\s+&mouse_runtime_input_processor>")
+        mouse = overlay.split("&mouse_runtime_input_processor {")[1].split("};")[0]
+        scroll = overlay.split("&scroll_runtime_input_processor {")[1].split("};")[0]
+        self.assertIn('scale-divisor = <4>', mouse)
+        self.assertIn('scale-divisor = <70>', scroll)
+        self.assertIn('active-layers = <0x00000002>', scroll)
+        self.assertIn('xy-to-scroll-enabled;', scroll)
+        self.assertIn('x-codes = <INPUT_REL_X>', scroll)
+        self.assertIn('y-codes = <INPUT_REL_Y>', scroll)
+        self.assertIn('y-invert;', scroll)
+        self.assertNotIn('scroll-layers = <1>;', overlay)
+
+    def test_physical_layout_selected(self):
+        dtsi = text(SHIELD / "charybdis.dtsi")
+        self.assertIn("zmk,physical-layout = &physical_layout_0;", dtsi)
+        self.assertNotIn("matrix_transform0", dtsi)
+        self.assertEqual(len(re.findall(r"<&key_physical_attrs\s", dtsi)), 41)
+
+    def test_combo_listing_rpc_stack_has_headroom(self):
+        right = kconfig(SHIELD / "charybdis_right.conf")
+        # With 16 slots, GCC measured a 4192-byte MINIMUM call chain for
+        # listing a populated combo. The old 4096-byte default is too small.
+        self.assertGreaterEqual(
+            int(right.get("CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE", "0")),
+            8192,
+            "16-slot combo list needs explicit Studio RPC stack headroom",
+        )
+
+    def test_original_rgb_encoder_configuration_is_retained(self):
+        common = kconfig(ROOT / "config/charybdis.conf")
+        for option in ("ZMK_RGB_UNDERGLOW", "WS2812_STRIP_SPI", "LED_STRIP"):
+            self.assertEqual(common["CONFIG_" + option], "y")
+        self.assertIn("default EC11_TRIGGER_GLOBAL_THREAD", text(SHIELD / "Kconfig.defconfig"))
+        self.assertEqual(text(SHIELD / "charybdis.dtsi").count('status = "disabled";'), 2)
+        right = text(SHIELD / "charybdis_right.overlay")
+        left = text(SHIELD / "charybdis_left.overlay")
+        self.assertIn('chain-length = <27>', right)
+        self.assertIn('chain-length = <29>', left)
+        self.assertIn('NRF_PSEL(SPIM_MOSI, 0, 10)', right)
+        self.assertIn('NRF_PSEL(SPIM_MOSI, 0, 10)', left)
+
+
+if __name__ == "__main__":
+    unittest.main()

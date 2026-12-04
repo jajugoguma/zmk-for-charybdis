@@ -1,0 +1,6 @@
+name: charybdis-dya-fixes
+build:
+  cmake: firmware-fixes
+  depends:
+    - zmk-feature-custom-settings
+    - zmk-feature-runtime-combo

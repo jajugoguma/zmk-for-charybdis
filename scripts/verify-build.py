@@ -1,0 +1,87 @@
+#!/usr/bin/env python3
+"""Validate compiled feature flags and UF2 structure; no device is flashed."""
+import argparse
+import hashlib
+import json
+from pathlib import Path
+import re
+import struct
+
+
+def check(condition, message):
+    if not condition:
+        raise SystemExit("FAIL: " + message)
+
+
+def read_config(path):
+    return dict(re.findall(r"^(CONFIG_\w+)=(.*)$", path.read_text(), re.M))
+
+
+def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--workspace", type=Path, required=True)
+    parser.add_argument("--dist", type=Path, required=True)
+    args = parser.parse_args()
+    configs = {}
+    artifacts = {}
+    for half in ("left", "right"):
+        config = read_config(args.workspace / f"build/{half}/zephyr/.config")
+        configs[half] = config
+        check(config.get("CONFIG_ZMK_SPLIT_BLE") == "y", half + " BLE split")
+        check(config.get("CONFIG_ZMK_RGB_UNDERGLOW") == "y", half + " RGB")
+        check(config.get("CONFIG_WS2812_STRIP_SPI") == "y", half + " LED driver")
+        check(config.get("CONFIG_ZMK_BOARD_COMPAT") == "y", half + " ZMK board variant")
+    right = configs["right"]
+    for option in ("ZMK_STUDIO", "ZMK_STUDIO_RPC", "ZMK_SPLIT_ROLE_CENTRAL",
+                   "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
+                   "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
+                   "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
+                   "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"):
+        check(right.get("CONFIG_" + option) == "y", "right " + option)
+    check(right.get("CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS") == "16", "combo capacity")
+    check(int(right["CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE"]) >= 8192, "populated combo listing RPC stack headroom")
+    check(right.get("CONFIG_ZEPHYR_CHARYBDIS_DYA_FIXES_MODULE") == "y", "local combo RPC fix module enabled")
+    check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 96, "combo custom RPC payload capacity")
+    check(right.get("CONFIG_ZMK_PMW3610_STUDIO_RPC") != "y", "raw sensor RPC disabled")
+    check(right.get("CONFIG_ZMK_STUDIO_LOCKING") != "y", "original unlocked policy")
+    for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_INPUT_PROCESSOR"):
+        check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
+    commands = json.loads((args.workspace / "build/right/compile_commands.json").read_text())
+    handlers = [entry["file"] for entry in commands if entry["file"].endswith("/runtime_combo_handler.c")]
+    check(len(handlers) == 1 and handlers[0].endswith("/firmware-fixes/src/runtime_combo_handler.c"),
+          "only the notification-guarded combo RPC handler is compiled")
+    custom_settings_sources = [entry["file"] for entry in commands if entry["file"].endswith("/custom_settings.c")]
+    check(len(custom_settings_sources) == 1 and custom_settings_sources[0].endswith("/firmware-fixes/src/custom_settings.c"),
+          "only the boot-order-safe custom_settings core is compiled")
+    gatt_sources = [entry["file"] for entry in commands if entry["file"].endswith("/gatt_rpc_transport.c")]
+    check(len(gatt_sources) == 1 and gatt_sources[0].endswith("/firmware-fixes/src/gatt_rpc_transport.c"),
+          "only the ATT-safe BLE RPC transport is compiled")
+    dts = (args.workspace / "build/right/zephyr/zephyr.dts").read_text()
+    for marker in ('compatible = "cormoran,pmw3610";', 'cpi = < 0xbb8 >;',
+                   'settings-id = "ball";', 'processor-label = "pointer";',
+                   'processor-label = "scroll";', 'scale-divisor = < 0x46 >;',
+                   'active-layers = < 0x2 >;',
+                   'input-processors = < &scroll_runtime_input_processor &mouse_runtime_input_processor >;'):
+        check(marker in dts, "compiled DT " + marker)
+    for name in ("charybdis_left", "charybdis_right", "settings_reset"):
+        path = args.dist / (name + ".uf2")
+        data = path.read_bytes()
+        check(len(data) > 0 and len(data) % 512 == 0, name + " UF2 length")
+        addresses = []
+        for i in range(len(data) // 512):
+            fields = struct.unpack_from("<8I", data, i * 512)
+            check(fields[:2] == (0x0A324655, 0x9E5D5157), name + " magic")
+            check(fields[2] & 0x2000, name + " family flag")
+            check(fields[4] == 256, name + " payload size")
+            check(fields[5:7] == (i, len(data) // 512), name + " block sequence")
+            check(fields[7] == 0xADA52840, name + " nRF52840 family")
+            check(struct.unpack_from("<I", data, i * 512 + 508)[0] == 0x0AB16F30, name + " final magic")
+            addresses.append(fields[3])
+        check(addresses == list(range(0x26000, 0x26000 + len(addresses) * 256, 256)), name + " flash address range")
+        check(max(addresses) + 256 < 0xEC000, name + " excludes settings/bootloader")
+        artifacts[path.name] = {"bytes": len(data), "sha256": hashlib.sha256(data).hexdigest()}
+    print(json.dumps({"result": "PASS", "checks": ["compiled feature flags", "compiled trackball devicetree", "UF2 blocks, family, address bounds"], "artifacts": artifacts}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
