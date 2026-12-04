@@ -44,6 +44,7 @@ def main():
                    "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                    "ZMK_CUSTOM_SETTINGS_LARGE_VALUES", "ZMK_CUSTOM_SETTINGS_KEYSPACE",
                    "ZMK_SETTINGS_RPC", "ZMK_SETTINGS_RPC_STUDIO",
+                   "ZMK_BLE_MANAGEMENT", "ZMK_BLE_MANAGEMENT_STUDIO_RPC",
                    "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"):
         check(right.get("CONFIG_" + option) == "y", "right " + option)
     check(right.get("CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS") == "16", "combo capacity")
@@ -56,6 +57,11 @@ def main():
     check(int(right["CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE"]) >= 8192, "populated combo listing RPC stack headroom")
     check(int(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_STACK_SIZE"]) >= 768,
           "central split_run stack headroom for relay events")
+    ble_profile_count = int(right["CONFIG_BT_MAX_PAIRED"]) - int(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_PERIPHERALS"])
+    check(1 <= ble_profile_count <= 5,
+          "BLE profile count fits ble_management.options max_count:5")
+    check(int(right["CONFIG_ZMK_STUDIO_RPC_TX_BUF_SIZE"]) >= 512,
+          "Studio RPC TX buffer fits 5-profile GetProfilesResponse")
     check(right.get("CONFIG_ZEPHYR_CHARYBDIS_DYA_FIXES_MODULE") == "y", "local combo RPC fix module enabled")
     check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 192,
           "combo/macro custom RPC payload capacity")
@@ -69,6 +75,7 @@ def main():
     for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO",
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                    "ZMK_SETTINGS_RPC_STUDIO",
+                   "ZMK_BLE_MANAGEMENT", "ZMK_BLE_MANAGEMENT_STUDIO_RPC",
                    "ZMK_RUNTIME_INPUT_PROCESSOR"):
         check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
     for half in ("left", "right"):
@@ -89,6 +96,8 @@ def main():
     check(len(macro_handlers) == 1, "runtime macro RPC handler is compiled")
     settings_handlers = [entry["file"] for entry in commands if entry["file"].endswith("/settings_rpc_handler.c")]
     check(len(settings_handlers) == 1, "settings RPC handler is compiled")
+    ble_mgmt_handlers = [entry["file"] for entry in commands if entry["file"].endswith("/ble_management_handler.c")]
+    check(len(ble_mgmt_handlers) == 1, "BLE management RPC handler is compiled")
     custom_settings_sources = [entry["file"] for entry in commands if entry["file"].endswith("/custom_settings.c")]
     check(len(custom_settings_sources) == 1 and custom_settings_sources[0].endswith("/firmware-fixes/src/custom_settings.c"),
           "only the boot-order-safe custom_settings core is compiled")

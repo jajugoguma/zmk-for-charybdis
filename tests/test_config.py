@@ -34,6 +34,7 @@ class ConfigTests(unittest.TestCase):
             "zmk", "zmk-feature-custom-settings", "zmk-feature-runtime-combo",
             "zmk-feature-runtime-macro",
             "zmk-module-runtime-input-processor", "zmk-module-settings-rpc",
+            "zmk-module-ble-management",
             "zmk-driver-pmw3610-with-custom-studio-rpc",
         })
         for p in projects.values():
@@ -62,6 +63,7 @@ class ConfigTests(unittest.TestCase):
                      "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                      "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                      "ZMK_SETTINGS_RPC_STUDIO",
+                     "ZMK_BLE_MANAGEMENT", "ZMK_BLE_MANAGEMENT_STUDIO_RPC",
                      "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
                      "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"]:
             self.assertEqual(right["CONFIG_" + name], "y", name)
