@@ -54,7 +54,10 @@ class ConfigTests(unittest.TestCase):
         right = kconfig(SHIELD / "charybdis_right.conf")
         self.assertNotIn("CONFIG_ZMK_STUDIO", common)
         self.assertEqual(left["CONFIG_ZMK_STUDIO"], "n")
-        for name in ["ZMK_STUDIO", "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
+        for name in ["ZMK_STUDIO", "ZMK_STUDIO_LOCKING",
+                     "ZMK_STUDIO_LOCK_ON_DISCONNECT",
+                     "ZMK_STUDIO_LOCK_BLE_DIRECT_ADVERTISING_ON_UNLOCK",
+                     "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
                      "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                      "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                      "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",

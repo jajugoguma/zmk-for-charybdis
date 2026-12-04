@@ -52,7 +52,12 @@ def main():
     check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 192,
           "combo/macro custom RPC payload capacity")
     check(right.get("CONFIG_ZMK_PMW3610_STUDIO_RPC") != "y", "raw sensor RPC disabled")
-    check(right.get("CONFIG_ZMK_STUDIO_LOCKING") != "y", "original unlocked policy")
+    check(right.get("CONFIG_ZMK_STUDIO_LOCKING") == "y", "Studio locking enabled")
+    check(right.get("CONFIG_ZMK_STUDIO_LOCK_ON_DISCONNECT") == "y", "Studio lock on disconnect enabled")
+    check(right.get("CONFIG_ZMK_STUDIO_LOCK_BLE_DIRECT_ADVERTISING_ON_UNLOCK") == "y",
+          "Studio BLE directed advertising on unlock enabled")
+    check(int(right.get("CONFIG_ZMK_STUDIO_LOCK_IDLE_TIMEOUT_SEC", "0")) > 0,
+          "Studio lock idle timeout configured")
     for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO",
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                    "ZMK_RUNTIME_INPUT_PROCESSOR"):
