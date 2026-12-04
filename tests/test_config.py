@@ -146,6 +146,14 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING"], "y")
         self.assertEqual(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY"], "y")
 
+    def test_keyboard_name_is_charybdis_mini(self):
+        common = kconfig(ROOT / "config/charybdis.conf")
+        expected = "Charybdis Mini"
+        self.assertLessEqual(len(expected.encode("utf-8")), 16)
+        self.assertEqual(common.get("CONFIG_ZMK_KEYBOARD_NAME"), f'"{expected}"')
+        defs = text(SHIELD / "Kconfig.defconfig")
+        self.assertRegex(defs, r'config ZMK_KEYBOARD_NAME\s+default "Charybdis Mini"')
+
 
 if __name__ == "__main__":
     unittest.main()

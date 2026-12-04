@@ -31,7 +31,9 @@ def main():
         check(config.get("CONFIG_ZMK_RGB_UNDERGLOW") == "y", half + " RGB")
         check(config.get("CONFIG_WS2812_STRIP_SPI") == "y", half + " LED driver")
         check(config.get("CONFIG_ZMK_BOARD_COMPAT") == "y", half + " ZMK board variant")
+        check(config.get("CONFIG_ZMK_KEYBOARD_NAME") == '"Charybdis Mini"', half + " keyboard name")
     right = configs["right"]
+    check(right.get("CONFIG_BT_DEVICE_NAME") == '"Charybdis Mini"', "right BT device name")
     for option in ("ZMK_STUDIO", "ZMK_STUDIO_RPC", "ZMK_SPLIT_ROLE_CENTRAL",
                    "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
