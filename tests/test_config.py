@@ -132,6 +132,17 @@ class ConfigTests(unittest.TestCase):
         self.assertIn('NRF_PSEL(SPIM_MOSI, 0, 10)', right)
         self.assertIn('NRF_PSEL(SPIM_MOSI, 0, 10)', left)
 
+    def test_split_battery_proxy_enabled_on_right_central(self):
+        common = kconfig(ROOT / "config/charybdis.conf")
+        left = kconfig(SHIELD / "charybdis_left.conf")
+        right = kconfig(SHIELD / "charybdis_right.conf")
+        self.assertNotIn("CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING", common)
+        self.assertNotIn("CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY", common)
+        self.assertNotIn("CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING", left)
+        self.assertNotIn("CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY", left)
+        self.assertEqual(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING"], "y")
+        self.assertEqual(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY"], "y")
+
 
 if __name__ == "__main__":
     unittest.main()

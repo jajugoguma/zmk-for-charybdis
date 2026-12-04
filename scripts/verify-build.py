@@ -57,6 +57,16 @@ def main():
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                    "ZMK_RUNTIME_INPUT_PROCESSOR"):
         check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
+    for half in ("left", "right"):
+        for option in ("ZMK_BATTERY", "ZMK_BATTERY_NRF_VDDH", "ZMK_BATTERY_REPORTING", "BT_BAS"):
+            check(configs[half].get("CONFIG_" + option) == "y", half + " " + option)
+    for option in ("ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING",
+                   "ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY",
+                   "BT_GATT_CLIENT"):
+        check(right.get("CONFIG_" + option) == "y", "right " + option)
+    for option in ("ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_FETCHING",
+                   "ZMK_SPLIT_BLE_CENTRAL_BATTERY_LEVEL_PROXY"):
+        check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
     commands = json.loads((args.workspace / "build/right/compile_commands.json").read_text())
     handlers = [entry["file"] for entry in commands if entry["file"].endswith("/runtime_combo_handler.c")]
     check(len(handlers) == 1 and handlers[0].endswith("/firmware-fixes/src/runtime_combo_handler.c"),
@@ -69,6 +79,8 @@ def main():
     gatt_sources = [entry["file"] for entry in commands if entry["file"].endswith("/gatt_rpc_transport.c")]
     check(len(gatt_sources) == 1 and gatt_sources[0].endswith("/firmware-fixes/src/gatt_rpc_transport.c"),
           "only the ATT-safe BLE RPC transport is compiled")
+    bas_proxy_sources = [entry["file"] for entry in commands if entry["file"].endswith("/central_bas_proxy.c")]
+    check(len(bas_proxy_sources) == 1, "central BAS proxy is compiled")
     dts = (args.workspace / "build/right/zephyr/zephyr.dts").read_text()
     for marker in ('compatible = "cormoran,pmw3610";', 'cpi = < 0xbb8 >;',
                    'settings-id = "ball";', 'processor-label = "pointer";',
