@@ -32,6 +32,9 @@ def main():
         check(config.get("CONFIG_WS2812_STRIP_SPI") == "y", half + " LED driver")
         check(config.get("CONFIG_ZMK_BOARD_COMPAT") == "y", half + " ZMK board variant")
         check(config.get("CONFIG_ZMK_KEYBOARD_NAME") == '"Charybdis Mini"', half + " keyboard name")
+        check(config.get("CONFIG_ZMK_SLEEP") == "y", half + " deep sleep")
+        check(config.get("CONFIG_ZMK_SETTINGS_RPC") == "y", half + " settings RPC")
+        check(config.get("CONFIG_ZMK_SPLIT_RELAY_EVENT") == "y", half + " split relay event")
     right = configs["right"]
     check(right.get("CONFIG_BT_DEVICE_NAME") == '"Charybdis Mini"', "right BT device name")
     for option in ("ZMK_STUDIO", "ZMK_STUDIO_RPC", "ZMK_SPLIT_ROLE_CENTRAL",
@@ -40,6 +43,7 @@ def main():
                    "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
                    "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                    "ZMK_CUSTOM_SETTINGS_LARGE_VALUES", "ZMK_CUSTOM_SETTINGS_KEYSPACE",
+                   "ZMK_SETTINGS_RPC", "ZMK_SETTINGS_RPC_STUDIO",
                    "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"):
         check(right.get("CONFIG_" + option) == "y", "right " + option)
     check(right.get("CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS") == "16", "combo capacity")
@@ -50,6 +54,8 @@ def main():
     check(int(right["CONFIG_ZMK_RUNTIME_MACRO_POOL_BYTES"]) >= int(right["CONFIG_ZMK_RUNTIME_MACRO_MAX_BYTES"]),
           "macro pool covers at least one max-size macro")
     check(int(right["CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE"]) >= 8192, "populated combo listing RPC stack headroom")
+    check(int(right["CONFIG_ZMK_SPLIT_BLE_CENTRAL_SPLIT_RUN_STACK_SIZE"]) >= 768,
+          "central split_run stack headroom for relay events")
     check(right.get("CONFIG_ZEPHYR_CHARYBDIS_DYA_FIXES_MODULE") == "y", "local combo RPC fix module enabled")
     check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 192,
           "combo/macro custom RPC payload capacity")
@@ -62,6 +68,7 @@ def main():
           "Studio lock idle timeout configured")
     for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO",
                    "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
+                   "ZMK_SETTINGS_RPC_STUDIO",
                    "ZMK_RUNTIME_INPUT_PROCESSOR"):
         check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
     for half in ("left", "right"):
@@ -80,6 +87,8 @@ def main():
           "only the notification-guarded combo RPC handler is compiled")
     macro_handlers = [entry["file"] for entry in commands if entry["file"].endswith("/runtime_macro_handler.c")]
     check(len(macro_handlers) == 1, "runtime macro RPC handler is compiled")
+    settings_handlers = [entry["file"] for entry in commands if entry["file"].endswith("/settings_rpc_handler.c")]
+    check(len(settings_handlers) == 1, "settings RPC handler is compiled")
     custom_settings_sources = [entry["file"] for entry in commands if entry["file"].endswith("/custom_settings.c")]
     check(len(custom_settings_sources) == 1 and custom_settings_sources[0].endswith("/firmware-fixes/src/custom_settings.c"),
           "only the boot-order-safe custom_settings core is compiled")

@@ -33,7 +33,8 @@ class ConfigTests(unittest.TestCase):
         self.assertEqual(set(projects), {
             "zmk", "zmk-feature-custom-settings", "zmk-feature-runtime-combo",
             "zmk-feature-runtime-macro",
-            "zmk-module-runtime-input-processor", "zmk-driver-pmw3610-with-custom-studio-rpc",
+            "zmk-module-runtime-input-processor", "zmk-module-settings-rpc",
+            "zmk-driver-pmw3610-with-custom-studio-rpc",
         })
         for p in projects.values():
             self.assertRegex(p["revision"], r"^[0-9a-f]{40}$")
@@ -60,6 +61,7 @@ class ConfigTests(unittest.TestCase):
                      "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
                      "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                      "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
+                     "ZMK_SETTINGS_RPC_STUDIO",
                      "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
                      "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"]:
             self.assertEqual(right["CONFIG_" + name], "y", name)
