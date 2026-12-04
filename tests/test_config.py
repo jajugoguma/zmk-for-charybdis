@@ -32,6 +32,7 @@ class ConfigTests(unittest.TestCase):
         projects = {p["name"]: p for p in manifest["projects"]}
         self.assertEqual(set(projects), {
             "zmk", "zmk-feature-custom-settings", "zmk-feature-runtime-combo",
+            "zmk-feature-runtime-macro",
             "zmk-module-runtime-input-processor", "zmk-driver-pmw3610-with-custom-studio-rpc",
         })
         for p in projects.values():
@@ -54,6 +55,7 @@ class ConfigTests(unittest.TestCase):
         self.assertNotIn("CONFIG_ZMK_STUDIO", common)
         self.assertEqual(left["CONFIG_ZMK_STUDIO"], "n")
         for name in ["ZMK_STUDIO", "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
+                     "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                      "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
                      "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
                      "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"]:

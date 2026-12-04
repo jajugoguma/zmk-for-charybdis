@@ -34,22 +34,35 @@ def main():
     right = configs["right"]
     for option in ("ZMK_STUDIO", "ZMK_STUDIO_RPC", "ZMK_SPLIT_ROLE_CENTRAL",
                    "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_COMBO_STUDIO_RPC",
+                   "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
                    "ZMK_RUNTIME_INPUT_PROCESSOR", "ZMK_RUNTIME_INPUT_PROCESSOR_STUDIO_RPC",
                    "ZMK_CUSTOM_SETTINGS", "ZMK_CUSTOM_SETTINGS_STUDIO_RPC",
+                   "ZMK_CUSTOM_SETTINGS_LARGE_VALUES", "ZMK_CUSTOM_SETTINGS_KEYSPACE",
                    "PMW3610", "ZMK_PMW3610_CUSTOM_SETTINGS"):
         check(right.get("CONFIG_" + option) == "y", "right " + option)
     check(right.get("CONFIG_ZMK_RUNTIME_COMBO_MAX_COMBOS") == "16", "combo capacity")
+    check(int(right["CONFIG_ZMK_RUNTIME_MACRO_COUNT"]) >= 8, "macro count capacity")
+    check(int(right["CONFIG_ZMK_RUNTIME_MACRO_MAX_BYTES"]) >= 256, "macro max bytes")
+    check(int(right["CONFIG_ZMK_CUSTOM_SETTINGS_LARGE_VALUE_MAX_SIZE"]) >= int(right["CONFIG_ZMK_RUNTIME_MACRO_MAX_BYTES"]),
+          "custom settings large value max size covers macro max bytes")
+    check(int(right["CONFIG_ZMK_RUNTIME_MACRO_POOL_BYTES"]) >= int(right["CONFIG_ZMK_RUNTIME_MACRO_MAX_BYTES"]),
+          "macro pool covers at least one max-size macro")
     check(int(right["CONFIG_ZMK_STUDIO_RPC_THREAD_STACK_SIZE"]) >= 8192, "populated combo listing RPC stack headroom")
     check(right.get("CONFIG_ZEPHYR_CHARYBDIS_DYA_FIXES_MODULE") == "y", "local combo RPC fix module enabled")
-    check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 96, "combo custom RPC payload capacity")
+    check(int(right["CONFIG_ZMK_STUDIO_RPC_CUSTOM_SUBSYSTEM_REQUEST_PAYLOAD_MAX_BYTES"]) >= 192,
+          "combo/macro custom RPC payload capacity")
     check(right.get("CONFIG_ZMK_PMW3610_STUDIO_RPC") != "y", "raw sensor RPC disabled")
     check(right.get("CONFIG_ZMK_STUDIO_LOCKING") != "y", "original unlocked policy")
-    for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO", "ZMK_RUNTIME_INPUT_PROCESSOR"):
+    for option in ("ZMK_STUDIO", "ZMK_SPLIT_ROLE_CENTRAL", "ZMK_RUNTIME_COMBO",
+                   "ZMK_RUNTIME_MACRO", "ZMK_RUNTIME_MACRO_STUDIO_RPC",
+                   "ZMK_RUNTIME_INPUT_PROCESSOR"):
         check(configs["left"].get("CONFIG_" + option) != "y", "left excludes " + option)
     commands = json.loads((args.workspace / "build/right/compile_commands.json").read_text())
     handlers = [entry["file"] for entry in commands if entry["file"].endswith("/runtime_combo_handler.c")]
     check(len(handlers) == 1 and handlers[0].endswith("/firmware-fixes/src/runtime_combo_handler.c"),
           "only the notification-guarded combo RPC handler is compiled")
+    macro_handlers = [entry["file"] for entry in commands if entry["file"].endswith("/runtime_macro_handler.c")]
+    check(len(macro_handlers) == 1, "runtime macro RPC handler is compiled")
     custom_settings_sources = [entry["file"] for entry in commands if entry["file"].endswith("/custom_settings.c")]
     check(len(custom_settings_sources) == 1 and custom_settings_sources[0].endswith("/firmware-fixes/src/custom_settings.c"),
           "only the boot-order-safe custom_settings core is compiled")
@@ -61,7 +74,8 @@ def main():
                    'settings-id = "ball";', 'processor-label = "pointer";',
                    'processor-label = "scroll";', 'scale-divisor = < 0x46 >;',
                    'active-layers = < 0x2 >;',
-                   'input-processors = < &scroll_runtime_input_processor &mouse_runtime_input_processor >;'):
+                   'input-processors = < &scroll_runtime_input_processor &mouse_runtime_input_processor >;',
+                   'compatible = "cormoran,zmk-behavior-runtime-macro";'):
         check(marker in dts, "compiled DT " + marker)
     for name in ("charybdis_left", "charybdis_right", "settings_reset"):
         path = args.dist / (name + ".uf2")
