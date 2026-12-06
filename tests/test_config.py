@@ -168,18 +168,30 @@ class ConfigTests(unittest.TestCase):
             "16-slot combo list needs explicit Studio RPC stack headroom",
         )
 
-    def test_original_rgb_encoder_configuration_is_retained(self):
+    def test_idle_battery_saving_and_encoder_configuration(self):
         common = kconfig(ROOT / "config/charybdis.conf")
-        for option in ("ZMK_RGB_UNDERGLOW", "WS2812_STRIP_SPI", "LED_STRIP"):
-            self.assertEqual(common["CONFIG_" + option], "y")
+        self.assertEqual(common["CONFIG_ZMK_RGB_UNDERGLOW"], "n")
+        for option in ("WS2812_STRIP_SPI", "LED_STRIP",
+                       "ZMK_RGB_UNDERGLOW_ON_START", "ZMK_RGB_UNDERGLOW_EFF_START"):
+            self.assertNotIn("CONFIG_" + option, common)
+        self.assertEqual(common["CONFIG_BT_CTLR_TX_PWR_PLUS_4"], "y")
+        self.assertNotIn("CONFIG_BT_CTLR_TX_PWR_PLUS_8", common)
+        self.assertEqual(common["CONFIG_ZMK_BATTERY_REPORT_INTERVAL"], "300")
+        self.assertEqual(common["CONFIG_ZMK_SLEEP"], "y")
         self.assertIn("default EC11_TRIGGER_GLOBAL_THREAD", text(SHIELD / "Kconfig.defconfig"))
-        self.assertEqual(text(SHIELD / "charybdis.dtsi").count('status = "disabled";'), 2)
+        dtsi = text(SHIELD / "charybdis.dtsi")
+        self.assertEqual(dtsi.count('status = "disabled";'), 2)
+        self.assertNotIn("zmk,underglow", dtsi)
         right = text(SHIELD / "charybdis_right.overlay")
         left = text(SHIELD / "charybdis_left.overlay")
-        self.assertIn('chain-length = <27>', right)
-        self.assertIn('chain-length = <29>', left)
-        self.assertIn('NRF_PSEL(SPIM_MOSI, 0, 10)', right)
-        self.assertIn('NRF_PSEL(SPIM_MOSI, 0, 10)', left)
+        for overlay in (left, right):
+            self.assertNotIn("&spi3", overlay)
+            self.assertNotIn("ws2812", overlay)
+        keymap = text(ROOT / "config/charybdis.keymap")
+        # Ignore commented-out legacy keymap block when checking active &rgb_ug bindings.
+        active_keymap = keymap.split("/*")[0]
+        self.assertNotIn("&rgb_ug", active_keymap)
+        self.assertNotIn("dt-bindings/zmk/rgb.h", active_keymap)
 
     def test_split_battery_proxy_enabled_on_right_central(self):
         common = kconfig(ROOT / "config/charybdis.conf")

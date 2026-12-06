@@ -28,8 +28,11 @@ def main():
         config = read_config(args.workspace / f"build/{half}/zephyr/.config")
         configs[half] = config
         check(config.get("CONFIG_ZMK_SPLIT_BLE") == "y", half + " BLE split")
-        check(config.get("CONFIG_ZMK_RGB_UNDERGLOW") == "y", half + " RGB")
-        check(config.get("CONFIG_WS2812_STRIP_SPI") == "y", half + " LED driver")
+        check(config.get("CONFIG_ZMK_RGB_UNDERGLOW") != "y", half + " RGB disabled")
+        check(config.get("CONFIG_WS2812_STRIP_SPI") != "y", half + " WS2812 LED driver disabled")
+        check(config.get("CONFIG_LED_STRIP") != "y", half + " LED strip disabled")
+        check(config.get("CONFIG_BT_CTLR_TX_PWR_DBM") == "4", half + " BLE TX power +4 dBm")
+        check(config.get("CONFIG_ZMK_BATTERY_REPORT_INTERVAL") == "300", half + " battery report interval 300s")
         check(config.get("CONFIG_ZMK_BOARD_COMPAT") == "y", half + " ZMK board variant")
         check(config.get("CONFIG_ZMK_KEYBOARD_NAME") == '"Charybdis Mini"', half + " keyboard name")
         check(config.get("CONFIG_ZMK_SLEEP") == "y", half + " deep sleep")
